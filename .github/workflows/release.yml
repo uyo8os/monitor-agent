@@ -8,7 +8,7 @@ on:
       version:
         description: "Stable version tag (vX.Y.Z)"
         required: true
-        default: "v1.2.5"
+        default: "v1.3.1"
         type: string
 
 # Read-only by default: the build jobs run third-party actions, dependency
@@ -45,9 +45,7 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must be vMAJOR.MINOR.PATCH"; exit 1; }
           [ "$TAG" = "$V" ] || { echo "::error::Version $TAG must match Cargo.toml ($V); update Cargo.toml and Cargo.lock first"; exit 1; }
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+      - run: rustup toolchain install
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
@@ -60,9 +58,8 @@ jobs:
         target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl]
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      # The toolchain comes from rust-toolchain.toml; cross builds with it.
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - run: cargo install --locked cross
       - run: cross build --release --locked --target ${{ matrix.target }}
       # install.sh downloads exactly this name; changing it breaks every
